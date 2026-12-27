@@ -3633,30 +3633,42 @@ fn structure_buffer_in(size: u64, what: &'static str, reserved: bool, kind: crat
 /// once), and whose free is the title's.
 pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
     if ready().is_none() {
+        if !crate::bvh::hooked() {
+            return title(size);
+        }
         static SAID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         if SAID.fetch_add(1, Ordering::Relaxed) < 8 {
             tracing::warn!(
                 size,
-                "host ray tracing: off (tier<1.1); allocating non-RT host block so xmem_alloc_wc_256_or_break does not trap"
+                "host ray tracing: off (tier<1.1); allocating backed non-RT host block so xmem_alloc_wc_256_or_break does not trap"
             );
         }
+        const WHAT: &str = "ray tracing structure memory (tier<1.1 fallback)";
         let alloc_size = size.max(256);
-        let fallback = Sparse::new(alloc_size, BLOCK_CHUNK, D3D12_RESOURCE_STATE_COMMON, Class::Structures)
-            .map(|s| (s.resource().clone(), Some(s)))
-            .or_else(|| {
-                buffer_in(
-                    alloc_size,
-                    D3D12_RESOURCE_STATE_COMMON,
-                    "ray tracing structure memory (tier<1.1 fallback)",
-                    crate::heaps::Kind::Card,
-                )
-                .map(|r| (r, None))
-            });
-        if let Some((resource, sparse)) = fallback {
-            crate::host::name(&resource, || format!("host ray tracing (off): structure block, {size} bytes"));
+        let mut aside = Vec::new();
+        let fallback = loop {
+            let Some(resource) = buffer_in(alloc_size, D3D12_RESOURCE_STATE_COMMON, WHAT, crate::heaps::Kind::Card) else {
+                break None;
+            };
             // SAFETY: a live buffer.
             let (gpu, width) = unsafe { (resource.GetGPUVirtualAddress(), resource.GetDesc().Width) };
-            blocks().by_gpu.insert(gpu, Block { resource, sparse, len: size, width, arena: false });
+            if !crate::pager::meets_window(gpu, width) {
+                break Some((resource, gpu, width));
+            }
+            C[C_ASIDE].fetch_add(1, Ordering::Relaxed);
+            if aside.len() >= ASIDE_MOST {
+                tracing::warn!(
+                    tries = ASIDE_MOST + 1,
+                    size,
+                    "host ray tracing: off (tier<1.1); every fallback block met streamed memory's address range"
+                );
+                break None;
+            }
+            aside.push(resource);
+        };
+        if let Some((resource, gpu, width)) = fallback {
+            crate::host::name(&resource, || format!("host ray tracing (off): structure block, {size} bytes"));
+            blocks().by_gpu.insert(gpu, Block { resource, sparse: None, len: size, width, arena: false });
             C[C_BLOCKS_MADE].fetch_add(1, Ordering::Relaxed);
             return gpu;
         }

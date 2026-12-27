@@ -552,9 +552,9 @@ pub(crate) fn sweep() {
         return;
     };
     let (ms, frames) = if f.used > f.target() {
-        (2_000, 60)
+        (2_000, 15)
     } else if f.tight_budget() {
-        (10_000, 300)
+        (8_000, 60)
     } else {
         return;
     };

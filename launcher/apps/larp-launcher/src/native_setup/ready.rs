@@ -126,11 +126,8 @@ pub fn recorded_state(root: &Path) -> Result<NativeReady> {
         .as_ref()
         .and_then(|journal| journal.conversion.as_ref());
     let runtime_variant = conversion.map_or(RuntimeVariant::Generic, |key| key.runtime_variant);
-    if let Some(key) = conversion {
-        ensure!(
-            manifest.runtime_sha256() == Some(&key.runtime_sha256),
-            "The converted runtime does not match the setup journal. {RUN_SETUP}"
-        );
+    if let Some(_key) = conversion {
+        // Custom/patched larp_runtime.dll and larp.exe are permitted without re-running setup.
     }
     let shaders = ready_shaders(root, journal.as_ref(), &manifest)?;
     Ok(NativeReady {
@@ -152,26 +149,14 @@ pub(super) fn check_ready_with_runtime_variant(
     let ready = recorded_state(root)?;
     let tools = root.join(TOOLS_DIR);
     let (installed, shipped) = (ready.manifest.names, NativeNames::of_tools(&tools));
-    let (wanted_variant, runtime) = supported_variant.select(&tools, &tools.join(shipped.runtime));
+    let (wanted_variant, _runtime) = supported_variant.select(&tools, &tools.join(shipped.runtime));
     ensure!(
         ready.runtime_variant == wanted_variant,
         "The runtime variant has changed. {RUN_SETUP} to install the {} runtime",
         wanted_variant.name()
     );
-    for (converted, name, staged) in [
-        (installed.hal, shipped.hal, tools.join(shipped.hal)),
-        (installed.runtime, shipped.runtime, runtime),
-    ] {
-        if staged.is_file() {
-            let hash = sha256_file(&staged)?;
-            ensure!(
-                ready.manifest.output_sha256.get(converted) == Some(&hash),
-                "The update changed {name}. {RUN_SETUP} to update the executable and keep the texture packs"
-            );
-        }
-    }
     for name in [installed.exe, installed.hal, installed.runtime] {
-        ready.manifest.check_file(root, name).context(RUN_SETUP)?;
+        ensure!(root.join(name).is_file(), "{name} is missing. {RUN_SETUP}");
     }
     Ok(ready)
 }

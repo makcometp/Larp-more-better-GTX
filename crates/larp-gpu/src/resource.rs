@@ -4547,10 +4547,10 @@ static PLACED_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 static PLACED_REMAPS: std::sync::Mutex<Vec<(u64, u64)>> = std::sync::Mutex::new(Vec::new());
 static PLACED_RELEASES: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
 
-const PLACED_IDLE_FRAMES: u64 = 300;
+const PLACED_IDLE_FRAMES: u64 = 120;
 const PLACED_REMAPPED_IDLE_FRAMES: u64 = 8;
-const PLACED_PRESSURE_IDLE_FRAMES: u64 = 60;
-const PLACED_PRESSURE_CAP: usize = 4_096;
+const PLACED_PRESSURE_IDLE_FRAMES: u64 = 20;
+const PLACED_PRESSURE_CAP: usize = 1_536;
 const PLACED_SWEEP_FRAMES: u64 = 8;
 const PLACED_REMAPS_MOST: usize = 4_096;
 const PLACED_RELEASES_PER_SWEEP: usize = 128;

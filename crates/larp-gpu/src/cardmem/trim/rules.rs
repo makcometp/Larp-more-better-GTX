@@ -51,14 +51,15 @@ impl Tier {
     pub(crate) const fn entry(self) -> u64 {
         match self {
             Tier::Calm => 0,
-            Tier::Steady => 70,
-            Tier::Warm => 80,
-            Tier::Critical => 88,
-            Tier::Over => 100,
+            Tier::Steady => 60,
+            Tier::Warm => 72,
+            Tier::Critical => 82,
+            Tier::Over => 94,
         }
     }
 
     /// Per-pass age threshold, per-pass eviction caps, and tick cadence.
+    /// Tuned for 6 GB VRAM cards at 9-16 FPS so areas left behind evict promptly.
     pub(crate) const fn pass(self) -> Pass {
         const MB: u64 = 1 << 20;
         match self {
@@ -70,30 +71,30 @@ impl Tier {
                 every: 4,
             },
             Tier::Steady => Pass {
-                idle_ms: 60_000,
-                idle_frames: 1_800,
-                most: 8,
-                most_bytes: 64 * MB,
+                idle_ms: 30_000,
+                idle_frames: 150,
+                most: 16,
+                most_bytes: 128 * MB,
                 every: 4,
             },
             Tier::Warm => Pass {
-                idle_ms: 20_000,
-                idle_frames: 600,
-                most: 16,
-                most_bytes: 128 * MB,
+                idle_ms: 12_000,
+                idle_frames: 60,
+                most: 24,
+                most_bytes: 192 * MB,
                 every: 2,
             },
             Tier::Critical => Pass {
-                idle_ms: 5_000,
-                idle_frames: 150,
-                most: 32,
-                most_bytes: 256 * MB,
+                idle_ms: 4_000,
+                idle_frames: 20,
+                most: 48,
+                most_bytes: 384 * MB,
                 every: 1,
             },
             Tier::Over => Pass {
-                idle_ms: 2_000,
-                idle_frames: 60,
-                most: 64,
+                idle_ms: 1_500,
+                idle_frames: 8,
+                most: 96,
                 most_bytes: 512 * MB,
                 every: 1,
             },
@@ -224,12 +225,12 @@ pub(crate) struct Candidate {
 
 /// Extra idle-age protection granted to objects that previously had to be
 /// re-created after a trim.
-pub(crate) const PROTECT_MS: u64 = 60_000;
-pub(crate) const PROTECT_FRAMES: u64 = 1_800;
+pub(crate) const PROTECT_MS: u64 = 30_000;
+pub(crate) const PROTECT_FRAMES: u64 = 300;
 /// Reduced (non-zero) protection floor at `Tier::Over` so emergency reclaim can
 /// still drop genuinely stale objects without thrashing active road textures every 2 s.
-pub(crate) const OVER_PROTECT_MS: u64 = 15_000;
-pub(crate) const OVER_PROTECT_FRAMES: u64 = 450;
+pub(crate) const OVER_PROTECT_MS: u64 = 8_000;
+pub(crate) const OVER_PROTECT_FRAMES: u64 = 60;
 
 /// Minimum age floor for kept mip textures below `Tier::Over`.
 pub(crate) const KEPT_FLOOR_MS: u64 = 10_000;
@@ -298,7 +299,7 @@ pub(crate) fn choose(
 }
 
 /// Maximum thrash-backoff idle multiplier (`1x -> 2x -> 4x`).
-pub(crate) const STRETCH_MOST: u64 = 4;
+pub(crate) const STRETCH_MOST: u64 = 2;
 /// A re-creation within this window after eviction counts as `back_soon`.
 pub(crate) const SOON_MS: u64 = 30_000;
 /// Rolling window (in seconds) over which `let_go` vs `back_soon` is evaluated.
