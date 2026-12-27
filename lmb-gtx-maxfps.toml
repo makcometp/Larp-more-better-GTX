@@ -1,0 +1,7 @@
+# LarpMoreBetter-GTX v1.1 — только безопасные флаги движка (БЕЗ изменения настроек игры, RT, графики и апскейлера)
+# Все значения под [overrides] обязаны быть строками в кавычках.
+
+[overrides]
+LARP_COPY_MEMO = "1"
+LARP_COPY_SLAB_BUDGET = "1"
+LARP_REUSABLE_SLAB_BUDGET = "1"

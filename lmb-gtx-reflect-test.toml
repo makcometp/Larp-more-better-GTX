@@ -1,0 +1,10 @@
+# LarpMoreBetter-GTX v1.1 — A/B-проверка отражений на GTX 1660 SUPER (БЕЗ изменения настроек игры, графики и апскейлера)
+# Все значения под [overrides] обязаны быть строками в кавычках.
+
+[overrides]
+LARP_COPY_MEMO = "1"
+LARP_COPY_SLAB_BUDGET = "1"
+LARP_REUSABLE_SLAB_BUDGET = "1"
+LARP_RT_NVAPI_NATIVE = "0"
+LARP_RT_NVAPI_ELIDE_COPIES = "0"
+LARP_GI_STABLE_PROBES = "1"
